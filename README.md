@@ -105,32 +105,36 @@ console.log(manager.getCopies());
 console.log(manager.getCopySuffix()); // " copy"
 ```
 
+> **Note:** With an empty suffix (`""`), names that already end with `(N)` (e.g. `"Report(2)"`) are treated as numbered copies of the base name (`"Report"`).
+
 ### React Example
 
 ```tsx
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { CopyNameManager } from "@kenmori/copy-name-manager";
 
 const CopyNameManagerComponent = () => {
-  const managerRef = useRef(new CopyNameManager());
+  // Create the manager only once (not on every render)
+  const [manager] = useState(() => new CopyNameManager());
   const [copies, setCopies] = useState<string[]>([]);
 
   const handleAddCopy = () => {
-    managerRef.current.addCopy("Document");
-    setCopies([...managerRef.current.getCopies()]);
+    manager.addCopy("Document");
+    setCopies(manager.getCopies());
   };
 
   const handleRemoveCopy = (name: string) => {
-    managerRef.current.removeCopy(name);
-    setCopies([...managerRef.current.getCopies()]);
+    manager.removeCopy(name);
+    setCopies(manager.getCopies());
   };
 
   return (
     <div>
       <button onClick={handleAddCopy}>コピー</button>
       <ul>
-        {copies.map((copy, index) => (
-          <li key={index}>
+        {/* Copy names are unique, so use them as keys (not the index) */}
+        {copies.map((copy) => (
+          <li key={copy}>
             {copy} <button onClick={() => handleRemoveCopy(copy)}>削除</button>
           </li>
         ))}
@@ -185,7 +189,21 @@ Removes the specified copy by name. Returns `true` if removed, `false` if not fo
 
 ### `getCopies(): string[]`
 
-Returns an array of all current copy names in insertion order.
+Returns an array of all current copy names.
+
+- Base names (e.g. `"Document"`) are kept in the order they were added.
+- Copies (e.g. `"Documentのコピー"`, `"Documentのコピー(2)"`) are inserted in ascending number order among copies of the same base name.
+- A base name that is removed and added again is placed at the end.
+
+```ts
+const manager = new CopyNameManager(["A", "A", "A"]);
+// ["A", "Aのコピー", "Aのコピー(2)"]
+
+manager.removeCopy("A");
+manager.addCopy("A");
+console.log(manager.getCopies());
+// ["Aのコピー", "Aのコピー(2)", "A"]
+```
 
 ### `getCopySuffix(): string`
 

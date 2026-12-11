@@ -416,6 +416,27 @@ describe("CopyNameManager", () => {
   });
 });
 
+describe("getCopies の並び順（README に記載の仕様）", () => {
+  it("削除して追加し直した元の名前は末尾に並ぶ", () => {
+    const manager = new CopyNameManager(["A", "A", "A"]);
+    manager.removeCopy("A");
+    manager.addCopy("A");
+    expect(manager.getCopies()).toEqual(["Aのコピー", "Aのコピー(2)", "A"]);
+  });
+
+  it("番号付きのコピーは同じ元の名前の中で番号順に差し込まれる", () => {
+    const manager = new CopyNameManager(["A", "A", "A", "A"]);
+    manager.removeCopy("Aのコピー(2)");
+    manager.addCopy("A");
+    expect(manager.getCopies()).toEqual([
+      "A",
+      "Aのコピー",
+      "Aのコピー(2)",
+      "Aのコピー(3)",
+    ]);
+  });
+});
+
 describe("英語プリセット (presets.en)", () => {
   it("番号の前にスペースが入る英語の形式で命名する", () => {
     const manager = new CopyNameManager([], presets.en);
