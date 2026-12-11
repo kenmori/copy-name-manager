@@ -299,7 +299,6 @@ describe("CopyNameManager", () => {
       copyNameManager.addCopy("Document");
       // ["Document", "Documentのコピー", "Documentのコピー(2)"]
       copyNameManager.removeCopy("Document");
-      // copyNumbers["Document"] は {1, 2} のまま保持されるべき
       copyNameManager.addCopy("Document");
       // 次のaddCopyは "Documentのコピー" を試みるが既存のため "Documentのコピー(3)" になる
       const newCopy = copyNameManager.addCopy("Document");
