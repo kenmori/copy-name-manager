@@ -34,8 +34,31 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'RELEASING')
     permissions:
       contents: write
+      # npm の Trusted Publishing (OIDC) と provenance に必要
+      id-token: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Trusted Publishing には npm 11.5.1 以上が必要なため Node 24 を使う
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install dependencies
+        run: npm install
+
+      # 同じバージョンが公開済み（ローカルから publish した等）ならスキップする
+      - name: Publish to npm
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "$name@$version" version > /dev/null 2>&1; then
+            echo "$name@$version is already published. Skipping."
+          else
+            npm publish --provenance --access public
+          fi
 
       - name: Create GitHub Release
         run: |

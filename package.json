@@ -1,7 +1,7 @@
 {
   "name": "@kenmori/copy-name-manager",
   "version": "1.2.3",
-  "description": "A versatile JavaScript/TypeScript library for managing and generating sequentially named copies with customizable naming patterns. Perfect for applications requiring dynamic duplication and renaming.",
+  "description": "Generate unique copy names like \"Document copy (2)\" when duplicating files, items or records. Avoids name collisions, reuses freed numbers, supports English/Japanese presets and custom suffixes. Zero dependencies, TypeScript.",
   "keywords": [
     "copy",
     "duplicate",
@@ -13,7 +13,17 @@
     "javascript",
     "file-management",
     "utility",
-    "library"
+    "library",
+    "unique-name",
+    "unique-filename",
+    "duplicate-name",
+    "name-collision",
+    "dedupe",
+    "copy-name",
+    "copy-of",
+    "untitled",
+    "filename",
+    "rename"
   ],
   "homepage": "https://kenjimorita.jp/npm-libaray-copy-name-manager/",
   "bugs": {
@@ -29,11 +39,14 @@
   ],
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "main": "dist/index.js",
   "scripts": {
     "ci": "npm run build && npm run check-format && npm run check-exports && npm run lint && npm run test",
-    "build": "tsc",
-    "lint": "tsc",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "lint": "tsc --noEmit",
     "dev": "vitest",
     "test": "vitest run",
     "format": "prettier --write .",

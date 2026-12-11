@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { CopyNameManager } from "./copy-name-manager.js";
+import {
+  CopyNameManager,
+  getUniqueName,
+  presets,
+} from "./copy-name-manager.js";
 
 describe("CopyNameManager", () => {
   let copyNameManager: CopyNameManager;
@@ -295,7 +299,6 @@ describe("CopyNameManager", () => {
       copyNameManager.addCopy("Document");
       // ["Document", "Documentのコピー", "Documentのコピー(2)"]
       copyNameManager.removeCopy("Document");
-      // copyNumbers["Document"] は {1, 2} のまま保持されるべき
       copyNameManager.addCopy("Document");
       // 次のaddCopyは "Documentのコピー" を試みるが既存のため "Documentのコピー(3)" になる
       const newCopy = copyNameManager.addCopy("Document");
@@ -409,5 +412,114 @@ describe("CopyNameManager", () => {
       const name = copyNameManager.addCopy("Document");
       expect(name).toBe("Document");
     });
+  });
+});
+
+describe("getCopies の並び順（README に記載の仕様）", () => {
+  it("削除して追加し直した元の名前は末尾に並ぶ", () => {
+    const manager = new CopyNameManager(["A", "A", "A"]);
+    manager.removeCopy("A");
+    manager.addCopy("A");
+    expect(manager.getCopies()).toEqual(["Aのコピー", "Aのコピー(2)", "A"]);
+  });
+
+  it("番号付きのコピーは同じ元の名前の中で番号順に差し込まれる", () => {
+    const manager = new CopyNameManager(["A", "A", "A", "A"]);
+    manager.removeCopy("Aのコピー(2)");
+    manager.addCopy("A");
+    expect(manager.getCopies()).toEqual([
+      "A",
+      "Aのコピー",
+      "Aのコピー(2)",
+      "Aのコピー(3)",
+    ]);
+  });
+});
+
+describe("英語プリセット (presets.en)", () => {
+  it("番号の前にスペースが入る英語の形式で命名する", () => {
+    const manager = new CopyNameManager([], presets.en);
+    manager.addCopy("Document");
+    manager.addCopy("Document");
+    manager.addCopy("Document");
+    expect(manager.getCopies()).toEqual([
+      "Document",
+      "Document copy",
+      "Document copy (2)",
+    ]);
+  });
+
+  it("削除で空いた番号を再利用し、順序も番号順に保つ", () => {
+    const manager = new CopyNameManager(
+      ["Document", "Document", "Document", "Document"],
+      presets.en,
+    );
+    expect(manager.removeCopy("Document copy (2)")).toBe(true);
+    expect(manager.addCopy("Document")).toBe("Document copy (2)");
+    expect(manager.getCopies()).toEqual([
+      "Document",
+      "Document copy",
+      "Document copy (2)",
+      "Document copy (3)",
+    ]);
+  });
+
+  it("文字列でサフィックスを渡す従来の呼び出しは区切り無しのまま変わらない", () => {
+    const manager = new CopyNameManager(
+      ["Document", "Document", "Document"],
+      " copy",
+    );
+    expect(manager.getCopies()).toEqual([
+      "Document",
+      "Document copy",
+      "Document copy(2)",
+    ]);
+  });
+
+  it("presets.ja はデフォルトと同じ出力になる", () => {
+    const manager = new CopyNameManager(["A", "A", "A"], presets.ja);
+    expect(manager.getCopies()).toEqual(
+      new CopyNameManager(["A", "A", "A"]).getCopies(),
+    );
+  });
+});
+
+describe("getUniqueName", () => {
+  it("重複が無ければ名前をそのまま返す", () => {
+    expect(getUniqueName("Document", [])).toBe("Document");
+    expect(getUniqueName("Document", ["Other"])).toBe("Document");
+  });
+
+  it("重複時はクラスと同じ規則で次の名前を返す", () => {
+    expect(getUniqueName("Document", ["Document"])).toBe("Documentのコピー");
+    expect(getUniqueName("Document", ["Document", "Documentのコピー"])).toBe(
+      "Documentのコピー(2)",
+    );
+  });
+
+  it("空いている最小の番号を返す", () => {
+    expect(
+      getUniqueName("Document", [
+        "Document",
+        "Documentのコピー",
+        "Documentのコピー(3)",
+      ]),
+    ).toBe("Documentのコピー(2)");
+  });
+
+  it("英語プリセットを指定できる", () => {
+    expect(
+      getUniqueName("Document", ["Document", "Document copy"], presets.en),
+    ).toBe("Document copy (2)");
+  });
+
+  it("Set など任意の Iterable を受け取れ、入力を変更しない", () => {
+    const existing = new Set(["Document"]);
+    expect(getUniqueName("Document", existing, " copy")).toBe("Document copy");
+    expect([...existing]).toEqual(["Document"]);
+  });
+
+  it("サフィックスが空文字でも無限ループせず番号付きの名前を返す", () => {
+    expect(getUniqueName("Document", ["Document"], "")).toBe("Document(2)");
   });
 });
