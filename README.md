@@ -16,6 +16,27 @@
 npm install @kenmori/copy-name-manager
 ```
 
+## Quick Start
+
+Need a non-colliding name for a duplicated item? Use `getUniqueName`:
+
+```ts
+import { getUniqueName, presets } from "@kenmori/copy-name-manager";
+
+getUniqueName("Document", ["Document"], presets.en);
+// "Document copy"
+
+getUniqueName("Document", ["Document", "Document copy"], presets.en);
+// "Document copy (2)"
+
+getUniqueName(
+  "Document",
+  ["Document", "Document copy", "Document copy (3)"],
+  presets.en,
+);
+// "Document copy (2)"  (the smallest free number is reused)
+```
+
 ## Usage
 
 ### Basic Example
@@ -50,6 +71,25 @@ const manager = new CopyNameManager(["Document", "Document", "Document"]);
 console.log(manager.getCopies());
 // ["Document", "Documentのコピー", "Documentのコピー(2)"]
 ```
+
+### English Preset
+
+```ts
+import { CopyNameManager, presets } from "@kenmori/copy-name-manager";
+
+const manager = new CopyNameManager([], presets.en);
+
+manager.addCopy("Document");
+manager.addCopy("Document");
+manager.addCopy("Document");
+console.log(manager.getCopies());
+// ["Document", "Document copy", "Document copy (2)"]
+```
+
+| Preset       | Output                                                |
+| ------------ | ----------------------------------------------------- |
+| `presets.ja` | `Document`, `Documentのコピー`, `Documentのコピー(2)` |
+| `presets.en` | `Document`, `Document copy`, `Document copy (2)`      |
 
 ### Custom Suffix
 
@@ -110,12 +150,25 @@ export default CopyNameManagerComponent;
 
 ## API
 
-### `new CopyNameManager(initialNames?, copySuffix?)`
+### `getUniqueName(name, existingNames, options?): string`
 
-| Parameter      | Type       | Default      | Description                                       |
-| -------------- | ---------- | ------------ | ------------------------------------------------- |
-| `initialNames` | `string[]` | `[]`         | Pre-existing names to initialize the manager with |
-| `copySuffix`   | `string`   | `"のコピー"` | Suffix appended when generating copy names        |
+Stateless helper. Returns `name` if it is not in `existingNames`, otherwise the first free copy name, following the same rules as `addCopy`. `existingNames` accepts any iterable (`string[]`, `Set<string>`, ...) and is not modified.
+
+### `new CopyNameManager(initialNames?, options?)`
+
+| Parameter      | Type                        | Default      | Description                                       |
+| -------------- | --------------------------- | ------------ | ------------------------------------------------- |
+| `initialNames` | `string[]`                  | `[]`         | Pre-existing names to initialize the manager with |
+| `options`      | `string \| CopyNameOptions` | `presets.ja` | A suffix string, or naming options                |
+
+`CopyNameOptions`:
+
+| Field             | Type     | Default      | Description                            |
+| ----------------- | -------- | ------------ | -------------------------------------- |
+| `suffix`          | `string` | `"のコピー"` | Suffix appended when generating copies |
+| `numberSeparator` | `string` | `""`         | Inserted between the suffix and `(N)`  |
+
+Passing a string is the same as `{ suffix: string, numberSeparator: "" }`.
 
 ### `addCopy(name: string): string`
 
