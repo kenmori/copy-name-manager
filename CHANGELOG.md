@@ -1,5 +1,11 @@
 # copy-name-manager
 
+## 1.2.3
+
+### Patch Changes
+
+- chore: update dev dependencies
+
 ## 1.2.2
 
 ### Patch Changes
