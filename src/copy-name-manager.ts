@@ -41,7 +41,16 @@ function getUniqueName(
   options: string | CopyNameOptions = {},
 ): string {
   const { suffix, numberSeparator } = resolveOptions(options);
-  const taken = new Set(existingNames);
+  return findUniqueName(name, new Set(existingNames), suffix, numberSeparator);
+}
+
+// getUniqueName と CopyNameManager で共有する命名ロジック（taken はコピーせず参照するだけ）
+function findUniqueName(
+  name: string,
+  taken: ReadonlySet<string>,
+  suffix: string,
+  numberSeparator: string,
+): string {
   if (!taken.has(name)) return name;
   const firstCopy = `${name}${suffix}`;
   if (!taken.has(firstCopy)) return firstCopy;
@@ -53,7 +62,6 @@ function getUniqueName(
 }
 
 class CopyNameManager {
-  private copyNumbers: Record<string, Set<number>>;
   private copies: string[];
   private copiesSet: Set<string>;
   private copySuffix: string;
@@ -67,7 +75,6 @@ class CopyNameManager {
     options: string | CopyNameOptions = presets.ja,
   ) {
     const { suffix, numberSeparator } = resolveOptions(options);
-    this.copyNumbers = {};
     this.copies = [];
     this.copiesSet = new Set();
     this.copySuffix = suffix;
@@ -82,57 +89,6 @@ class CopyNameManager {
 
   private escapeRegExp(string: string): string {
     return string.replace(/[.*+\-?^${}()|[\]\\]/g, "\\$&");
-  }
-
-  private generateUniqueName(name: string): string {
-    const baseName = name.replace(
-      new RegExp(`${this.escapedSuffix}(\\d*)$`),
-      "",
-    );
-    if (!this.copyNumbers[baseName]) {
-      this.copyNumbers[baseName] = new Set<number>();
-    }
-
-    let newCopyName: string;
-
-    if (this.copiesSet.has(name)) {
-      if (!this.copyNumbers[name]?.has(1)) {
-        newCopyName = `${name}${this.copySuffix}`;
-        this.copyNumbers[name]?.add(1);
-      } else {
-        let nextCopyNumber = 2;
-        while (this.copyNumbers[name]?.has(nextCopyNumber)) {
-          nextCopyNumber++;
-        }
-        newCopyName = `${name}${this.copySuffix}${this.numberSeparator}(${nextCopyNumber})`;
-        this.copyNumbers[name]?.add(nextCopyNumber);
-      }
-    } else {
-      newCopyName = name;
-    }
-
-    let copyNumber = 1;
-    while (this.copiesSet.has(newCopyName)) {
-      copyNumber++;
-      newCopyName = `${name}${this.copySuffix}${this.numberSeparator}(${copyNumber})`;
-    }
-
-    return newCopyName;
-  }
-
-  private untrackCopy(name: string): void {
-    const baseName = name
-      .replace(new RegExp(`${this.escapedNumbered}\\(\\d+\\)$`), "")
-      .replace(new RegExp(`${this.escapedSuffix}$`), "");
-
-    if (name === baseName) return;
-
-    const match = name.match(
-      new RegExp(`${this.escapedNumbered}\\((\\d+)\\)$`),
-    );
-    const copyNumber = match ? parseInt(match[1] || "", 10) : 1;
-
-    this.copyNumbers[baseName]?.delete(copyNumber);
   }
 
   private getCopyNumber(name: string, baseName: string): number {
@@ -162,7 +118,12 @@ class CopyNameManager {
   }
 
   addCopy(name: string): string {
-    const newCopyName = this.generateUniqueName(name);
+    const newCopyName = findUniqueName(
+      name,
+      this.copiesSet,
+      this.copySuffix,
+      this.numberSeparator,
+    );
     const insertIndex = this.findInsertIndex(newCopyName);
     if (insertIndex === -1) {
       this.copies.push(newCopyName);
@@ -179,7 +140,6 @@ class CopyNameManager {
 
     this.copies.splice(index, 1);
     this.copiesSet.delete(name);
-    this.untrackCopy(name);
 
     return true;
   }
@@ -189,9 +149,13 @@ class CopyNameManager {
     if (index === -1) return false;
 
     this.copiesSet.delete(from);
-    this.untrackCopy(from);
 
-    const newName = this.generateUniqueName(to);
+    const newName = findUniqueName(
+      to,
+      this.copiesSet,
+      this.copySuffix,
+      this.numberSeparator,
+    );
 
     this.copies[index] = newName;
     this.copiesSet.add(newName);
@@ -218,7 +182,6 @@ class CopyNameManager {
   clear(): void {
     this.copies = [];
     this.copiesSet = new Set();
-    this.copyNumbers = {};
   }
 }
 
