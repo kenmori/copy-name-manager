@@ -609,12 +609,44 @@ describe("presets.macos.ja", () => {
   });
 });
 
+// 期待値は Finder の言語を英語にして「複製」を実行して確かめた結果
 describe("presets.macos.en", () => {
+  const dup = (name: string, existing: string[]) =>
+    getUniqueName(name, [name, ...existing], presets.macos.en);
+
   it("番号の前にスペースを入れ、括弧は付けない", () => {
     const manager = new CopyNameManager([], presets.macos.en);
     manager.addCopy("Document.txt");
     expect(manager.addCopy("Document.txt")).toBe("Document copy.txt");
     expect(manager.addCopy("Document.txt")).toBe("Document copy 2.txt");
-    expect(manager.addCopy("Document copy 2.txt")).toBe("Document copy 3.txt");
+    expect(manager.addCopy("Document.txt")).toBe("Document copy 3.txt");
+  });
+
+  it("元の名前を複製すると空いている最小の番号、コピーを複製すると自分より大きい番号を使う", () => {
+    expect(dup("Doc.txt", ["Doc copy.txt", "Doc copy 3.txt"])).toBe(
+      "Doc copy 2.txt",
+    );
+    expect(dup("R copy 3.txt", ["R.txt", "R copy 5.txt"])).toBe("R copy 4.txt");
+    expect(dup("Memo copy.txt", [])).toBe("Memo copy 2.txt");
+  });
+
+  it.each([
+    ["A copy 01.txt", "A copy 2.txt"],
+    ["B copy 0.txt", "B copy 0 copy.txt"],
+    ["C copy (2).txt", "C copy (2) copy.txt"],
+    ["E copy2.txt", "E copy2 copy.txt"],
+    ["Photo 2.jpg", "Photo 2 copy.jpg"],
+    ["Docのコピー.txt", "Docのコピー copy.txt"],
+    ["archive.tar.gz", "archive copy.tar.gz"],
+    ["w.backup.tgz", "w.backup copy.tgz"],
+    ["Report.final.pdf", "Report.final copy.pdf"],
+    ["photo.JPEG", "photo copy.JPEG"],
+    ["my.folder", "my copy.folder"],
+    [".hidden", ".hidden copy"],
+    ["v1.2", "v1.2 copy"],
+    ["noext", "noext copy"],
+    ["z.unknownext", "z.unknownext copy"],
+  ])("%s -> %s", (name, expected) => {
+    expect(dup(name, [])).toBe(expected);
   });
 });

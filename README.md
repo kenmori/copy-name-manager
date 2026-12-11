@@ -131,8 +131,8 @@ getUniqueName(
 
 Limitations:
 
-- `presets.macos.ja` was checked against Finder on Japanese macOS. `presets.macos.en` uses the same rules with the English suffix and has not been checked against English Finder.
-- Finder only treats extensions registered on the Mac as extensions. This library approximates that: an extension is 1 to 8 letters or digits including at least one letter, plus `.tar.gz`, `.tar.bz2` and `.tar.xz`. For example, Finder names a copy of `y.tar.zst` `y.tar.zstのコピー`, while this library returns `y.tarのコピー.zst`.
+- Both presets were checked against Finder in Japanese and English.
+- Finder only treats extensions registered on the Mac as extensions. This library approximates that: an extension is 1 to 8 letters or digits including at least one letter, plus `.tar.gz`, `.tar.bz2` and `.tar.xz`. For example, Finder names a copy of `y.tar.zst` `y.tar.zstのコピー`, while this library returns `y.tarのコピー.zst` (`y.tar.zst copy` and `y.tar copy.zst` in English).
 
 ### Custom Suffix
 
