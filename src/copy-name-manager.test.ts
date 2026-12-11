@@ -523,3 +523,98 @@ describe("getUniqueName", () => {
     expect(getUniqueName("Document", ["Document"], "")).toBe("Document(2)");
   });
 });
+
+// 期待値は日本語 macOS の Finder で「複製」を実行して確かめた結果
+describe("presets.macos.ja", () => {
+  const dup = (name: string, existing: string[]) =>
+    getUniqueName(name, [name, ...existing], presets.macos.ja);
+
+  it("番号は括弧もスペースも付けず、拡張子の前に入れる", () => {
+    const manager = new CopyNameManager([], presets.macos.ja);
+    expect(manager.addCopy("Document.txt")).toBe("Document.txt");
+    expect(manager.addCopy("Document.txt")).toBe("Documentのコピー.txt");
+    expect(manager.addCopy("Document.txt")).toBe("Documentのコピー2.txt");
+    expect(manager.addCopy("Document.txt")).toBe("Documentのコピー3.txt");
+    expect(manager.getCopies()).toEqual([
+      "Document.txt",
+      "Documentのコピー.txt",
+      "Documentのコピー2.txt",
+      "Documentのコピー3.txt",
+    ]);
+  });
+
+  it("元の名前を複製すると、削除で空いた最小の番号を再利用する", () => {
+    expect(
+      dup("Document.txt", ["Documentのコピー.txt", "Documentのコピー3.txt"]),
+    ).toBe("Documentのコピー2.txt");
+    expect(dup("Document.txt", ["Documentのコピー2.txt"])).toBe(
+      "Documentのコピー.txt",
+    );
+  });
+
+  it("コピーを複製すると、自分より大きい番号のうち空いている最小のものを使う", () => {
+    const xs = ["X.txt", "Xのコピー.txt", "Xのコピー3.txt", "Xのコピー5.txt"];
+    expect(getUniqueName("Xのコピー.txt", xs, presets.macos.ja)).toBe(
+      "Xのコピー2.txt",
+    );
+    expect(getUniqueName("Xのコピー3.txt", xs, presets.macos.ja)).toBe(
+      "Xのコピー4.txt",
+    );
+    expect(dup("Docのコピー3.txt", ["Doc.txt"])).toBe("Docのコピー4.txt");
+    expect(dup("Docのコピー3.txt", ["Doc.txt", "Docのコピー4.txt"])).toBe(
+      "Docのコピー5.txt",
+    );
+  });
+
+  it("元の名前が無くても、コピー名を元の名前の続きとして扱う", () => {
+    expect(dup("Memoのコピー.txt", [])).toBe("Memoのコピー2.txt");
+    expect(dup("Memoのコピー.txt", ["Memoのコピー2.txt"])).toBe(
+      "Memoのコピー3.txt",
+    );
+  });
+
+  it("番号 01 は 1、番号 0 と括弧付きはコピー番号とみなさない", () => {
+    expect(dup("Memoのコピー01.txt", [])).toBe("Memoのコピー2.txt");
+    expect(dup("Memoのコピー0.txt", [])).toBe("Memoのコピー0のコピー.txt");
+    expect(dup("Memoのコピー (2).txt", [])).toBe(
+      "Memoのコピー (2)のコピー.txt",
+    );
+    expect(dup("Photo2.jpg", [])).toBe("Photo2のコピー.jpg");
+    expect(dup("Doc copy.txt", [])).toBe("Doc copyのコピー.txt");
+  });
+
+  it.each([
+    ["archive.tar.gz", "archiveのコピー.tar.gz"],
+    ["x.tar.bz2", "xのコピー.tar.bz2"],
+    ["x.tar.xz", "xのコピー.tar.xz"],
+    ["w.backup.tgz", "w.backupのコピー.tgz"],
+    ["Report.final.pdf", "Report.finalのコピー.pdf"],
+    ["photo.JPEG", "photoのコピー.JPEG"],
+    ["my.folder", "myのコピー.folder"],
+    [".hidden", ".hiddenのコピー"],
+    ["noext", "noextのコピー"],
+    ["name.", "name.のコピー"],
+    ["v1.2", "v1.2のコピー"],
+    ["v1.2 notes", "v1.2 notesのコピー"],
+    ["a.b c", "a.b cのコピー"],
+    ["z.unknownext", "z.unknownextのコピー"],
+    ["data.verylongextension123", "data.verylongextension123のコピー"],
+  ])("拡張子の扱い: %s -> %s", (name, expected) => {
+    expect(dup(name, [])).toBe(expected);
+  });
+
+  it("既定のプリセットの挙動は変わらない", () => {
+    expect(getUniqueName("a.txt", ["a.txt"])).toBe("a.txtのコピー");
+    expect(getUniqueName("aのコピー", ["aのコピー"])).toBe("aのコピーのコピー");
+  });
+});
+
+describe("presets.macos.en", () => {
+  it("番号の前にスペースを入れ、括弧は付けない", () => {
+    const manager = new CopyNameManager([], presets.macos.en);
+    manager.addCopy("Document.txt");
+    expect(manager.addCopy("Document.txt")).toBe("Document copy.txt");
+    expect(manager.addCopy("Document.txt")).toBe("Document copy 2.txt");
+    expect(manager.addCopy("Document copy 2.txt")).toBe("Document copy 3.txt");
+  });
+});
