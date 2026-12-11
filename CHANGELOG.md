@@ -1,5 +1,13 @@
 # copy-name-manager
 
+## 1.3.0
+
+### Minor Changes
+
+- 348b082: feat: add `presets.en` ("Document copy (2)") and stateless `getUniqueName` function
+
+  refactor: CopyNameManager now shares the naming logic with `getUniqueName` (internal only, generated names and order are unchanged)
+
 ## 1.2.3
 
 ### Patch Changes
