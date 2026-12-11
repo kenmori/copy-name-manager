@@ -97,6 +97,43 @@ console.log(manager.getCopies());
 | `presets.ja` | `Document`, `Documentのコピー`, `Documentのコピー(2)` |
 | `presets.en` | `Document`, `Document copy`, `Document copy (2)`      |
 
+### macOS Finder Style
+
+`presets.macos.ja` and `presets.macos.en` follow the naming of Finder's "Duplicate": the number has no parentheses, and the suffix goes before the file extension.
+
+```ts
+import { getUniqueName, presets } from "@kenmori/copy-name-manager";
+
+getUniqueName("Document.txt", ["Document.txt"], presets.macos.ja);
+// "Documentのコピー.txt"
+getUniqueName(
+  "Document.txt",
+  ["Document.txt", "Documentのコピー.txt"],
+  presets.macos.ja,
+);
+// "Documentのコピー2.txt"
+
+// Duplicating a copy continues from its own number, as Finder does
+getUniqueName(
+  "Documentのコピー3.txt",
+  ["Documentのコピー3.txt"],
+  presets.macos.ja,
+);
+// "Documentのコピー4.txt"
+
+getUniqueName(
+  "Document.txt",
+  ["Document.txt", "Document copy.txt"],
+  presets.macos.en,
+);
+// "Document copy 2.txt"
+```
+
+Limitations:
+
+- Both presets were checked against Finder in Japanese and English.
+- Finder only treats extensions registered on the Mac as extensions. This library approximates that: an extension is 1 to 8 letters or digits including at least one letter, plus `.tar.gz`, `.tar.bz2` and `.tar.xz`. For example, Finder names a copy of `y.tar.zst` `y.tar.zstのコピー`, while this library returns `y.tarのコピー.zst` (`y.tar.zst copy` and `y.tar copy.zst` in English).
+
 ### Custom Suffix
 
 ```ts
@@ -173,10 +210,13 @@ Stateless helper. Returns `name` if it is not in `existingNames`, otherwise the 
 
 `CopyNameOptions`:
 
-| Field             | Type     | Default      | Description                            |
-| ----------------- | -------- | ------------ | -------------------------------------- |
-| `suffix`          | `string` | `"のコピー"` | Suffix appended when generating copies |
-| `numberSeparator` | `string` | `""`         | Inserted between the suffix and `(N)`  |
+| Field             | Type      | Default      | Description                                                               |
+| ----------------- | --------- | ------------ | ------------------------------------------------------------------------- |
+| `suffix`          | `string`  | `"のコピー"` | Suffix appended when generating copies                                    |
+| `numberSeparator` | `string`  | `""`         | Inserted between the suffix and the number                                |
+| `numberParens`    | `boolean` | `true`       | Wrap the number in parentheses, as in `(2)`                               |
+| `keepExtension`   | `boolean` | `false`      | Insert the suffix before the file extension                               |
+| `resolveCopyBase` | `boolean` | `false`      | When `name` is already a copy, continue from its original name and number |
 
 Passing a string is the same as `{ suffix: string, numberSeparator: "" }`.
 
