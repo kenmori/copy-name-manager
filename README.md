@@ -16,6 +16,12 @@
 npm install @kenmori/copy-name-manager
 ```
 
+This package is ESM-only. It can also be loaded with `require()` from CommonJS on Node.js `^20.19.0 || >=22.12.0`, which support `require()` of ES modules natively:
+
+```js
+const { getUniqueName } = require("@kenmori/copy-name-manager");
+```
+
 ## Quick Start
 
 Need a non-colliding name for a duplicated item? Use `getUniqueName`:
