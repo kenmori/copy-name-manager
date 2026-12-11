@@ -1,5 +1,11 @@
 # copy-name-manager
 
+## 1.4.0
+
+### Minor Changes
+
+- b095e0c: Add `presets.macos.ja` and `presets.macos.en`, which follow macOS Finder's "Duplicate" naming, and the `numberParens`, `keepExtension` and `resolveCopyBase` options. Existing presets and defaults behave as before.
+
 ## 1.3.0
 
 ### Minor Changes
